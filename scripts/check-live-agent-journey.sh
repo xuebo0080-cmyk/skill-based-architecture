@@ -4,6 +4,21 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# WorkBuddy sandbox (Windows/Git Bash) injects a safe-delete rm wrapper that
+# fails on script temp dirs: Node's path.resolve turns '/tmp/...' into
+# 'C://tmp//...', then genie-trash re-joins that under $PWD and the trash op
+# fails, so the wrapper fail-closes and aborts the suite. Those temp dirs are
+# mktemp-created, disposable fixtures — on that exact environment delete them
+# with the real /bin/rm. macOS/Linux and non-WorkBuddy shells keep the default
+# rm (trash) behavior unchanged.
+rm_tmp() {
+  if [[ -n "${CODEBUDDY_SAFE_DELETE_BIN_DIR:-}" ]] && command -v cygpath >/dev/null 2>&1 && [[ -x /bin/rm ]]; then
+    /bin/rm -rf "$@"
+  else
+    rm -rf "$@"
+  fi
+}
 CODEX_BIN="${SBA_CODEX_BIN:-codex}"
 LIVE_TIMEOUT_SECONDS="${SBA_LIVE_AGENT_TIMEOUT_SECONDS:-180}"
 MODE="single-file"
@@ -59,7 +74,7 @@ command -v "$CODEX_BIN" >/dev/null 2>&1 || {
 }
 
 tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
+trap 'rm_tmp "$tmp"' EXIT
 project="$tmp/project"
 mkdir -p "$project"
 

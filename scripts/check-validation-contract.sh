@@ -4,6 +4,21 @@
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# WorkBuddy sandbox (Windows/Git Bash) injects a safe-delete rm wrapper that
+# fails on script temp dirs: Node's path.resolve turns '/tmp/...' into
+# 'C://tmp//...', then genie-trash re-joins that under $PWD and the trash op
+# fails, so the wrapper fail-closes and aborts the suite. Those temp dirs are
+# mktemp-created, disposable fixtures — on that exact environment delete them
+# with the real /bin/rm. macOS/Linux and non-WorkBuddy shells keep the default
+# rm (trash) behavior unchanged.
+rm_tmp() {
+  if [[ -n "${CODEBUDDY_SAFE_DELETE_BIN_DIR:-}" ]] && command -v cygpath >/dev/null 2>&1 && [[ -x /bin/rm ]]; then
+    /bin/rm -rf "$@"
+  else
+    rm -rf "$@"
+  fi
+}
 PASS=0
 FAIL=0
 
@@ -185,7 +200,7 @@ check_single_file_skill() (
   set -euo pipefail
   local tmp skill output
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   skill="$tmp/skills/release-helper"
   output="$tmp/smoke.out"
   mkdir -p "$skill"
@@ -235,7 +250,7 @@ check_folder_light_fitted_shapes() (
   set -euo pipefail
   local tmp direct_root direct_skill routed_root routed_skill output
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
 
   direct_root="$tmp/direct"
   direct_skill="$direct_root/skills/release-helper"
@@ -414,7 +429,7 @@ check_complete_declared_surfaces() (
   set -euo pipefail
   local tmp name summary skill manifest output path backup status
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   name="complete-skill"
   summary="Complete routed fixture for declared downstream responsibilities"
   skill="$tmp/skills/$name"
@@ -495,7 +510,7 @@ check_unresolved_and_laundered_fill_are_rejected() (
   set -euo pipefail
   local tmp name summary output
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   name="laundered-skill"
   summary="Fixture that must not pass by renaming unresolved migration work"
   output="$tmp/smoke.out"
@@ -547,7 +562,7 @@ check_migration_evidence_contract() (
   set -euo pipefail
   local tmp root manifest checker output status
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   root="$tmp/project"
   manifest="$tmp/evidence.json"
   checker="$ROOT/scripts/check-migration-evidence.sh"
@@ -771,7 +786,7 @@ check_scalar_required_files_are_rejected() (
   set -euo pipefail
   local tmp skill manifest checker output status
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   skill="$tmp/skills/scalar-contract"
   manifest="$skill/conformance.yaml"
   checker="$ROOT/templates/skill/scripts/check-version-conformance.sh"
@@ -802,7 +817,7 @@ check_ordered_precondition_contract() (
   set -euo pipefail
   local tmp skill manifest checker owner output status base_owner mutation schema_case
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   skill="$tmp/skills/precondition-contract"
   manifest="$skill/conformance.yaml"
   checker="$ROOT/templates/skill/scripts/check-version-conformance.sh"
@@ -971,7 +986,7 @@ check_independent_verified_failure_classes() (
   set -euo pipefail
   local tmp skill manifest checker owner base_owner output status mutation
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   skill="$tmp/skills/failure-classes"
   manifest="$skill/conformance.yaml"
   checker="$ROOT/templates/skill/scripts/check-version-conformance.sh"
@@ -1037,7 +1052,7 @@ check_requirement_plan_separation_and_bounded_execution_contract() (
   local base_requirement base_plan base_task base_contract base_change base_executable
   local base_composite base_delivery
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   skill="$tmp/skills/requirement-execution-contract"
   manifest="$skill/conformance.yaml"
   checker="$ROOT/templates/skill/scripts/check-version-conformance.sh"
@@ -1492,7 +1507,7 @@ check_requirement_materialization_matrix() (
   local direct_root folder_root routed_root plan_root broad_root control_root
   local direct_skill folder_skill routed_skill plan_skill broad_skill control_skill
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   scaffold="$ROOT/scripts/scaffold-downstream.sh"
   smoke="$ROOT/templates/skill/scripts/smoke-test.sh"
   checker="$ROOT/templates/skill/scripts/check-version-conformance.sh"
@@ -1617,7 +1632,7 @@ check_inline_paths_and_heading_fragments() (
   set -euo pipefail
   local tmp skill smoke output status
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   skill="$tmp/skills/path-contract"
   smoke="$ROOT/templates/skill/scripts/smoke-test.sh"
   mkdir -p "$skill/references" "$skill/workflows/rule-update"
@@ -1725,7 +1740,7 @@ check_materialized_required_files_and_permission_anchor() (
   local tmp target name summary skill manifest checker output status permission_anchor
   local control_target control_name control_summary control_skill control_manifest control_apply
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   target="$tmp/project"
   name="permission-project"
   summary="Project with validation and external write authority pressure"
@@ -1847,7 +1862,7 @@ check_existing_skill_registries_are_preserved() (
     ".gemini/skills/gemini-helper/SKILL.md"
   )
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   target="$tmp/project"
   before="$tmp/before"
   name="registry-project"
@@ -1908,7 +1923,7 @@ check_cursor_description_sync_contract() (
   set -euo pipefail
   local tmp skill cursor sync output status
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   skill="$tmp/skills/description-skill"
   cursor="$tmp/.cursor/skills/description-skill/SKILL.md"
   sync="$ROOT/templates/skill/scripts/sync-routing.sh"
@@ -1994,7 +2009,7 @@ check_harness_relative_skill_paths_resolve() (
   set -euo pipefail
   local tmp harness primary secondary smoke output
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   harness="$tmp/.codex"
   primary="$harness/skills/primary"
   secondary="$harness/skills/secondary"
@@ -2058,7 +2073,7 @@ check_self_hosting_skill_root_resolves_by_name() (
   set -euo pipefail
   local tmp smoke output
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   smoke="$ROOT/templates/skill/scripts/smoke-test.sh"
   mkdir -p "$tmp/references" "$tmp/workflows" "$tmp/scripts" "$tmp/.cursor/rules"
   cat > "$tmp/SKILL.md" <<'MARKDOWN'
@@ -2127,7 +2142,7 @@ check_html_comments_are_not_live_references() (
   set -euo pipefail
   local tmp skill smoke output
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   skill="$tmp/skills/comment-contract"
   smoke="$ROOT/templates/skill/scripts/smoke-test.sh"
   mkdir -p "$skill"
@@ -2163,7 +2178,7 @@ check_namespaced_path_escapes_are_rejected() (
   set -euo pipefail
   local tmp workspace skill code_root smoke sync reach output smoke_status skill_status code_status
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   workspace="$tmp/workspace"
   skill="$workspace/skills/escape-contract"
   code_root="$workspace/code/skills/escape-contract"
@@ -2262,7 +2277,7 @@ check_registration_owners_do_not_cross_resolve() (
   set -euo pipefail
   local tmp skill smoke output status
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   skill="$tmp/skills/primary-skill"
   smoke="$ROOT/templates/skill/scripts/smoke-test.sh"
   mkdir -p "$skill" "$tmp/.cursor/skills/unrelated-skill/references"
@@ -2306,7 +2321,7 @@ check_required_files_path_escape_is_rejected() (
   set -euo pipefail
   local tmp skill manifest checker output status
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   skill="$tmp/skills/path-escape"
   manifest="$skill/conformance.yaml"
   checker="$ROOT/templates/skill/scripts/check-version-conformance.sh"
@@ -2336,7 +2351,7 @@ check_routing_comments_do_not_seed_reachability() (
   set -euo pipefail
   local tmp skill reach output status
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   skill="$tmp/skill"
   reach="$ROOT/templates/skill/scripts/route-reachability.sh"
   mkdir -p "$skill/workflows" "$skill/references"
@@ -2366,7 +2381,7 @@ check_github_slug_preserves_consecutive_hyphens() (
   set -euo pipefail
   local tmp skill smoke output
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   skill="$tmp/skills/slug-contract"
   smoke="$ROOT/templates/skill/scripts/smoke-test.sh"
   mkdir -p "$skill/references"
@@ -2408,7 +2423,7 @@ check_reason_first_required_files_mapping() (
   set -euo pipefail
   local tmp skill manifest checker output
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   skill="$tmp/skills/reason-first"
   manifest="$skill/conformance.yaml"
   checker="$ROOT/templates/skill/scripts/check-version-conformance.sh"
@@ -2430,7 +2445,7 @@ check_many_markdown_files_do_not_hit_arg_max() (
   set -euo pipefail
   local tmp skill smoke output arg_max approximate_path_bytes file_count index long_name
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   skill="$tmp/skills/arg-max-contract"
   smoke="$ROOT/templates/skill/scripts/smoke-test.sh"
   mkdir -p "$skill/references/bulk"

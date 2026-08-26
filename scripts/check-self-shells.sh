@@ -7,7 +7,16 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 "$ROOT/scripts/sync-self-shells.sh" --check
 
-python3 - "$ROOT" <<'PY'
+# Windows Git Bash passes POSIX-style paths (/d/...) to python3, which Windows
+# python resolves as backslash-relative and fails to find. Convert when cygpath
+# exists (Git Bash/MSYS); macOS/Linux keep POSIX paths unchanged.
+if command -v cygpath >/dev/null 2>&1; then
+  PY_ROOT="$(cygpath -w "$ROOT")"
+else
+  PY_ROOT="$ROOT"
+fi
+
+python3 - "$PY_ROOT" <<'PY'
 from pathlib import Path
 import sys
 

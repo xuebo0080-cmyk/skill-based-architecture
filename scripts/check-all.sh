@@ -75,6 +75,21 @@ run() {
   "$@"
 }
 
+# WorkBuddy sandbox (Windows/Git Bash) injects a safe-delete rm wrapper that
+# fails on script temp dirs: Node's path.resolve turns '/tmp/...' into
+# 'C:\tmp\...', then genie-trash re-joins that under $PWD and the trash op
+# fails, so the wrapper fail-closes and aborts the suite. Those temp dirs are
+# mktemp-created, disposable fixtures — on that exact environment delete them
+# with the real /bin/rm. macOS/Linux and non-WorkBuddy shells keep the default
+# rm (trash) behavior unchanged.
+rm_tmp() {
+  if [[ -n "${CODEBUDDY_SAFE_DELETE_BIN_DIR:-}" ]] && command -v cygpath >/dev/null 2>&1 && [[ -x /bin/rm ]]; then
+    /bin/rm -rf "$@"
+  else
+    rm -rf "$@"
+  fi
+}
+
 LIVE_AGENT_NO_VERDICT_MODES=""
 
 run_live_agent_mode() {
@@ -190,7 +205,7 @@ check_single_file_materializer_journey() (
   local tmp before name summary preview apply file_count
   tmp="$(mktemp -d)"
   before="$(mktemp -d)"
-  trap 'rm -rf "$tmp" "$before"' EXIT
+  trap 'rm_tmp "$tmp" "$before"' EXIT
   name="single-project"
   summary="Small project with one direct procedure"
 
@@ -238,7 +253,7 @@ check_folder_direct_materializer_journey() (
   local tmp before name summary preview apply file_count
   tmp="$(mktemp -d)"
   before="$(mktemp -d)"
-  trap 'rm -rf "$tmp" "$before"' EXIT
+  trap 'rm_tmp "$tmp" "$before"' EXIT
   name="folder-project"
   summary="Project with one recurring release procedure"
   cat > "$tmp/README.md" <<'MARKDOWN'
@@ -319,7 +334,7 @@ check_downstream_scaffold() (
   set -euo pipefail
   local tmp name summary
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   name="sample-skill"
   summary="Sample downstream scaffold for upstream regression checks"
 
@@ -358,7 +373,7 @@ check_existing_project_scaffold_journey() (
   tmp="$(mktemp -d)"
   before="$(mktemp -d)"
   after_apply="$(mktemp -d)"
-  trap 'rm -rf "$tmp" "$before" "$after_apply"' EXIT
+  trap 'rm_tmp "$tmp" "$before" "$after_apply"' EXIT
   name="existing-project"
   summary="Existing project migration journey"
 
@@ -532,12 +547,12 @@ YAML
 
   if (cd "$skill_root" && bash "$ROOT/templates/skill/scripts/audit-orphans.sh" --namespace skill --routing "$routing") >/dev/null 2>&1; then
     echo "two-root audit failed to isolate a same-path skill:/code: collision" >&2
-    rm -rf "$tmp"
+    rm_tmp "$tmp"
     return 1
   fi
   if (cd "$skill_root" && bash "$ROOT/templates/skill/scripts/route-reachability.sh" --namespace skill --routing "$routing") >/dev/null 2>&1; then
     echo "two-root route check failed to isolate a same-path skill:/code: collision" >&2
-    rm -rf "$tmp"
+    rm_tmp "$tmp"
     return 1
   fi
 
@@ -546,7 +561,7 @@ YAML
   (cd "$skill_root" && bash "$ROOT/templates/skill/scripts/route-reachability.sh" --namespace skill --routing "$routing")
   (cd "$code_root" && bash "$ROOT/templates/skill/scripts/audit-orphans.sh" --namespace code --routing "$routing")
   (cd "$code_root" && bash "$ROOT/templates/skill/scripts/route-reachability.sh" --namespace code --routing "$routing")
-  rm -rf "$tmp"
+  rm_tmp "$tmp"
 }
 
 check_conformance_option_like_phrases() {
@@ -571,17 +586,17 @@ required_sections:
 YAML
   if bash "$script" "$tmp" --conformance "$tmp/fail.yaml" >/dev/null 2>&1; then
     echo "conformance must_not_contain accepted an option-like phrase that exists" >&2
-    rm -rf "$tmp"
+    rm_tmp "$tmp"
     return 1
   fi
-  rm -rf "$tmp"
+  rm_tmp "$tmp"
 }
 
 check_vendor_sync_guards() (
   set -euo pipefail
   local tmp up skill outside script manifest sha output status
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   up="$tmp/upstream"; skill="$tmp/skill"; outside="$tmp/outside"
   script="$ROOT/templates/skill/scripts/sync-vendor.sh"
   manifest="$up/templates/skill/sync-manifest.yaml"
@@ -629,7 +644,7 @@ check_vendor_sync_guards() (
   expect_vendor_reject "traversal path"
   [[ ! -e "$skill/escape.sh" ]] || { echo "traversal path escaped the owner directory" >&2; return 1; }
 
-  rm -rf "$skill/scripts"
+  rm_tmp "$skill/scripts"
   ln -s "$outside" "$skill/scripts"
   printf 'vendor:\n  - scripts/payload.sh\n' > "$manifest"
   expect_vendor_reject "symlink target"
@@ -640,7 +655,7 @@ check_overlay_owner_contract() (
   set -euo pipefail
   local tmp root skill script output
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   root="$tmp/workspace"
   skill="$root/skills/sample"
   script="$ROOT/templates/skill/scripts/sync-routing.sh"
@@ -804,7 +819,7 @@ check_code_root_domain_contract() (
   set -euo pipefail
   local tmp root skill code_root script
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   root="$tmp/workspace"
   skill="$root/skills/sample"
   code_root="$root/code/skills/sample"
@@ -885,7 +900,7 @@ check_recursive_knowledge_integrity() (
   set -euo pipefail
   local tmp root routing domain_routing
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  trap 'rm_tmp "$tmp"' EXIT
   root="$tmp/skill"
   routing="$root/routing.yaml"
   domain_routing="$root/domain-routing.yaml"

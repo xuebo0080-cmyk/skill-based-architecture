@@ -24,6 +24,8 @@ Look up what you need, not everything. Reference topics live under [`references/
 | File | Covers |
 |---|---|
 | [layout.md](references/layout.md) | Recommended directory layout, `SKILL.md` template, description-as-trigger discipline, positioning in the agent stack, relation to the official Anthropic skill spec |
+| [core-principles.md](references/core-principles.md) | The 17 design principles behind the skill-based architecture: single concise entry, rules ≠ flows, routing.yaml as source, progressive rigor, activation over storage, token efficiency, task execution + closure, and the rest |
+| [common-pitfalls.md](references/common-pitfalls.md) | The 10 recorded failure modes (missing harness surface, wrong routing carrier, stored-but-inert content, imagined-pain engineering, etc.) and their fixes |
 | [progressive-rigor.md](references/progressive-rigor.md) | Three structural tiers (Single-file / Folder-light / Full), upgrade triggers, three-axis profile (structure / execution / topology), Simple vs Advanced route schema |
 | [business-global-model.md](references/business-global-model.md) | Optional project-specific macro business layer: admission, user-confirmed desired truth vs current implementation fact, Plan/Fix Bug consumption, drift stop gate, progressive split, and route activation |
 | [thin-shells.md](references/thin-shells.md) | Cursor registration entry, common thin-shell body, Auto-Triggers, XML-Tag Injection, SessionStart hook, Context Hygiene Playbook |

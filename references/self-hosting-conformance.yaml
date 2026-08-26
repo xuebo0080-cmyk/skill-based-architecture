@@ -67,11 +67,16 @@ required_sections:
       - "不是已经交付的能力"
       - "Task Anchor 或 governing Plan"
 
-  # SKILL.md teaches the activation contract — every principle below has a
-  # downstream counterpart that propagates via templates/skill/SKILL.md.template.
+  # SKILL.md teaches the activation contract; the full principle list moved to
+  # references/core-principles.md when SKILL.md slimmed to its 90-line budget.
+  # Every principle below has a downstream counterpart that propagates via
+  # templates/skill/SKILL.md.template.
   - file: SKILL.md
     must_contain:
       - "## Progressive Rigor"
+
+  - file: references/core-principles.md
+    must_contain:
       - "Routing.yaml as source"
       - "Activation over storage"
       - "every loaded file needs an independent task-time reason"

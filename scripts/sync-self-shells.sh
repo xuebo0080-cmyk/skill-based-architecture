@@ -40,11 +40,22 @@ SHELLS_YAML="$ROOT/references/self-hosting-shells.yaml"
 BASE_MD="$ROOT/references/self-hosting-shell-base.md"
 CURSOR_REG="$ROOT/.cursor/skills/skill-based-architecture/SKILL.md"
 
+# Windows Git Bash passes POSIX-style paths (/d/...) to python3, which Windows
+# python resolves as backslash-relative and fails to find. Convert when cygpath
+# exists (Git Bash/MSYS); macOS/Linux keep POSIX paths unchanged.
+to_win_path() {
+  if command -v cygpath >/dev/null 2>&1; then
+    cygpath -w "$1"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
 for f in "$ROUTING" "$SHELLS_YAML" "$BASE_MD"; do
   [[ -f "$f" ]] || { echo "Missing source: $f" >&2; exit 1; }
 done
 
-python3 - "$ROOT" "$ROUTING" "$SHELLS_YAML" "$BASE_MD" "$CURSOR_REG" "$MODE" <<'PY'
+python3 - "$(to_win_path "$ROOT")" "$(to_win_path "$ROUTING")" "$(to_win_path "$SHELLS_YAML")" "$(to_win_path "$BASE_MD")" "$(to_win_path "$CURSOR_REG")" "$MODE" <<'PY'
 from pathlib import Path
 import sys
 
